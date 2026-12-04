@@ -13,7 +13,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # 2) Web UI to look at the database: http://localhost:8082
+  # 2) Web UI to look at the database: http://localhost:8089
   mongo-express:
     image: mongo-express:1
     restart: unless-stopped
@@ -25,7 +25,7 @@ services:
       ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USER}
       ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD}
     ports:
-      - "8082:8081"
+      - "8089:8081"
 
   # 3) Node/Express REST API: http://localhost:8081
   backend:

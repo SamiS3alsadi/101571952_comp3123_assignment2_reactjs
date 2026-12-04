@@ -33,7 +33,7 @@ MongoDB (service "mongo", only reachable inside the Docker network)
 
 - The browser only ever talks to the backend. The frontend has no MongoDB connection.
 - The backend is the only service with the MongoDB address and the JWT secret.
-- `mongo-express` (http://localhost:8082) is a web UI for looking at the database.
+- `mongo-express` (http://localhost:8089) is a web UI for looking at the database.
 
 ### Folder structure
 
@@ -81,7 +81,7 @@ docker compose up --build
 | React app | http://localhost:3000 |
 | API | http://localhost:8081 |
 | Health check | http://localhost:8081/health |
-| mongo-express | http://localhost:8082 (login from `.env`) |
+| mongo-express | http://localhost:8089 (login from `.env`) |
 
 Stop with `Ctrl+C`, then `docker compose down`. Add `-v` to also delete the database and pictures.
 
