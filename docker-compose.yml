@@ -1,0 +1,71 @@
+# Start everything with:  docker compose up --build
+# Secrets come from the .env file next to this file (copy .env.example to .env). Nothing secret is written here.
+services:
+  # 1) MongoDB. Not exposed to the host: only the backend and mongo-express can reach it.
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2) Web UI to look at the database: http://localhost:8082
+  mongo-express:
+    image: mongo-express:1
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USER}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD}
+    ports:
+      - "8082:8081"
+
+  # 3) Node/Express REST API: http://localhost:8081
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      PORT: 8081
+      # "mongo" is the Compose service name. The backend is the only service that talks to MongoDB.
+      MONGODB_URI: mongodb://mongo:27017/comp3123_assignment2
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    ports:
+      - "8081:8081"
+    volumes:
+      - uploads:/app/uploads        # profile pictures survive container restarts
+      - ./backend/logs:/app/logs    # log file is visible on the host at backend/logs/app.log
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8081/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # 4) React app served by nginx: http://localhost:3000
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Address of the API as seen from the browser (public value, not a secret).
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8081}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+
+volumes:
+  mongo_data:
+  uploads:
